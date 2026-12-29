@@ -2379,6 +2379,34 @@
         const COMM_KEYS = { friends: 'szachmat_comm_friends', incoming: 'szachmat_comm_incoming', outgoing: 'szachmat_comm_outgoing', posts: 'szachmat_comm_posts', forum: 'szachmat_comm_forum' };
         function readComm(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } }
         function writeComm(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+        async function readForumCloud(fallback = []) {
+  if (typeof window.pobierzPostyZChmury !== "function") {
+    return readComm(COMM_KEYS.forum, fallback);
+  }
+  const rows = await window.pobierzPostyZChmury();
+  return rows.map((r) => ({
+    id: r.id,
+    author: r.author || "Anonim",
+    title: r.title || "",
+    body: r.body || "",
+    createdAt: r.created_at,
+  }));
+}
+
+async function writeForumPostCloud(post) {
+  if (typeof window.dodajPostDoChmury === "function") {
+    const ok = await window.dodajPostDoChmury(
+      post.author || "Anonim",
+      post.title || "",
+      post.body || ""
+    );
+    if (ok) return true;
+  }
+  const current = readComm(COMM_KEYS.forum, []);
+  current.unshift(post);
+  writeComm(COMM_KEYS.forum, current);
+  return false;
+}
         function seedCommDefaults() {
             Object.values(COMM_KEYS).forEach(k => { if (!localStorage.getItem(k)) writeComm(k, []); });
         }
