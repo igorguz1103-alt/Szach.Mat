@@ -3487,5 +3487,38 @@
 
         openModeHub(); renderBoard(); initStockfish(); initFirebase();
     </script>
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+  const SUPABASE_URL = "https://wpzjztkvjemtaqpzzwfs.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_0AwfL94Yt_y7h5CWurM2Uw_PnpDOgPJ";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  window.pobierzPostyZChmury = async function () {
+    const { data, error } = await supabase
+      .from("forum")
+      .select("id, author, title, body, created_at")
+      .order("id", { ascending: false });
+
+    if (error) {
+      console.error("Błąd pobierania z Supabase:", error);
+      return [];
+    }
+    return data || [];
+  };
+
+  window.dodajPostDoChmury = async function (autor, tytul, tresc) {
+    const { error } = await supabase
+      .from("forum")
+      .insert([{ author: autor, title: tytul, body: tresc }]);
+
+    if (error) {
+      console.error("Błąd zapisu do Supabase:", error);
+      return false;
+    }
+    return true;
+  };
+</script>
 </body>
 </html>
