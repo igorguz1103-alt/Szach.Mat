@@ -3316,7 +3316,7 @@ window.adminClearForum = async () => {
             renderClubsFullUI();
             showToast('Zapisano 10 ustawień klubu!');
         };
-        window.createClubFull = () => {
+        window.createClubFull = async () => {
             const name = (document.getElementById('fullClubName')?.value || '').trim();
             const desc = (document.getElementById('fullClubDesc')?.value || '').trim() || 'Klub szachowy';
             if (name.length < 2) return showToast('Podaj nazwę klubu.');
