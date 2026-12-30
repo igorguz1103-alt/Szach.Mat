@@ -2407,6 +2407,139 @@ async function writeForumPostCloud(post) {
   writeComm(COMM_KEYS.forum, current);
   return false;
 }
+        window.Cloud = {
+  _getClient() {
+    return window.supabaseClient || window._supabase || window.sb || null;
+  },
+
+  // 1. POSTY SPOŁECZNOŚCI
+  async getPosts() {
+    const sb = this._getClient();
+    if (!sb) return readComm(COMM_KEYS.posts, []);
+    const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error || !data) return readComm(COMM_KEYS.posts, []);
+    return data.map(p => ({ id: p.id, author: p.author || 'Gracz', text: p.text || '', time: new Date(p.created_at).toLocaleString('pl-PL') }));
+  },
+  async addPost(author, text) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('posts').insert([{ author: author || 'Gracz', text }]);
+    return !error;
+  },
+  async clearPosts() {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('posts').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    return !error;
+  },
+
+  // 2. KLUBY
+  async getClubs() {
+    const sb = this._getClient();
+    if (!sb) return readClubs();
+    const { data, error } = await sb.from('clubs').select('*').order('updated_at', { ascending: false });
+    if (error || !data) return readClubs();
+    return data;
+  },
+  async saveClub(club) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const payload = {
+      id: club.id,
+      name: club.name,
+      desc: club.desc || '',
+      owner: club.owner || OWNER_NICK,
+      owner_email: club.ownerEmail || club.owner_email || OWNER_EMAIL,
+      members: club.members || [],
+      settings: club.settings || {},
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('clubs').upsert(payload);
+    return !error;
+  },
+
+  // 3. WYDARZENIA
+  async getEvents() {
+    const sb = this._getClient();
+    if (!sb) return [];
+    const { data } = await sb.from('events').select('*').order('created_at', { ascending: false });
+    return data || [];
+  },
+  async addEvent(title, description, date_label, author) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('events').insert([{ title, description, date_label, author: author || 'Admin' }]);
+    return !error;
+  },
+
+  // 4. YOUTUBE / CHESSTV / STREAMY
+  async getVideos(category = 'tv') {
+    const sb = this._getClient();
+    if (!sb) return [];
+    const { data } = await sb.from('yt_videos').select('*').eq('category', category).order('created_at', { ascending: false });
+    return data || [];
+  },
+  async addVideo(category, title, url) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('yt_videos').insert([{ category, title, url }]);
+    return !error;
+  },
+
+  // 5. BANY (MODERACJA)
+  async getBans() {
+    const sb = this._getClient();
+    if (!sb) return [];
+    const { data } = await sb.from('banned_players').select('*').order('created_at', { ascending: false });
+    return data || [];
+  },
+  async addBan(name, reason = '') {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('banned_players').insert([{ name, reason }]);
+    return !error;
+  },
+  async removeBan(id) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('banned_players').delete().eq('id', id);
+    return !error;
+  },
+
+  // 6. CZYSZCZENIE FORUM (ADMIN)
+  async clearForum() {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('forum').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    return !error;
+  },
+
+  // 7. GRY ONLINE (MULTIPLAYER)
+  async createGame(id, whiteName) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('online_games').insert([{ id, white_name: whiteName, status: 'waiting', fen: 'start', turn: 'w' }]);
+    return !error;
+  },
+  async joinGame(id, blackName) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('online_games').update({ black_name: blackName, status: 'playing', updated_at: new Date().toISOString() }).eq('id', id);
+    return !error;
+  },
+  async getGame(id) {
+    const sb = this._getClient();
+    if (!sb) return null;
+    const { data } = await sb.from('online_games').select('*').eq('id', id).single();
+    return data || null;
+  },
+  async updateGameMove(id, fen, turn) {
+    const sb = this._getClient();
+    if (!sb) return false;
+    const { error } = await sb.from('online_games').update({ fen, turn, updated_at: new Date().toISOString() }).eq('id', id);
+    return !error;
+  }
+};
         function seedCommDefaults() {
             Object.values(COMM_KEYS).forEach(k => { if (!localStorage.getItem(k)) writeComm(k, []); });
         }
