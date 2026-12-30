@@ -3633,13 +3633,15 @@ window.adminClearForum = async () => {
                 return Array.isArray(r) ? r : [];
             } catch (_) { return []; }
         }
-        function renderYtVideosUI() {
+        async function renderYtVideosUI()
             const isAdmin = isCurrentUserAdmin();
             document.getElementById('ytAdminUploadBox')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('ytAdminOnlyNotice')?.classList.toggle('hidden', isAdmin);
             const box = document.getElementById('ytVideosList');
             if (!box) return;
-            const list = readYtVideos();
+            const list = (window.Cloud && typeof window.Cloud.getYtVideos === 'function')
+        ? await window.Cloud.getYtVideos()
+        : readYtVideos();
             if (!list.length) {
                 box.innerHTML = '<div class="col-span-full bg-cc-bg rounded-xl p-6 border border-white/10 text-center text-cc-textMuted">Brak filmików na ChessTV.</div>';
                 return;
@@ -3652,22 +3654,24 @@ window.adminClearForum = async () => {
                 ${isAdmin ? `<button onclick="deleteYtVideo(${i})" class="px-2 py-1 rounded bg-red-700/80 text-white text-[10px] font-bold">Usuń</button>` : ''}
             </div>`).join('');
         }
-        window.addYtVideo = () => {
+       window.addYtVideo = async () => {
             if (!isCurrentUserAdmin()) return showToast('Tylko administrator może dodawać filmiki na YT.');
             const t = (document.getElementById('newYtVideoTitle')?.value || '').trim();
             const u = (document.getElementById('newYtVideoUrl')?.value || '').trim();
             if (!t) return showToast('Podaj tytuł filmiku.');
             const list = readYtVideos(); list.unshift({ title: t, url: u });
-            localStorage.setItem(YT_VIDEOS_KEY, JSON.stringify(list));
+           if (window.Cloud && typeof window.Cloud.addYtVideo === 'function') await window.Cloud.addYtVideo(t, u);
             document.getElementById('newYtVideoTitle').value = '';
             document.getElementById('newYtVideoUrl').value = '';
-            renderYtVideosUI();
+            await renderYtVideosUI();
             showToast('Dodano filmik do ChessTV.');
         };
-        window.deleteYtVideo = (idx) => {
+        window.deleteYtVideo = async (idx) => {
             if (!isCurrentUserAdmin()) return showToast('Tylko administrator może usuwać filmiki na YT.');
             const list = readYtVideos(); list.splice(idx, 1);
-            localStorage.setItem(YT_VIDEOS_KEY, JSON.stringify(list)); renderYtVideosUI();
+            localStorage.setItem(YT_VIDEOS_KEY, JSON.stringify(list));
+if (window.Cloud && typeof window.Cloud.deleteYtVideo === 'function') await window.Cloud.deleteYtVideo(idx);
+await renderYtVideosUI();
         };
 
         openModeHub(); renderBoard(); initStockfish(); initFirebase();
