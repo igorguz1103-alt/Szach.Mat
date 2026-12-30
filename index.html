@@ -3326,6 +3326,7 @@ window.adminClearForum = async () => {
             const newClub = defaultClubObj('club_' + Date.now(), name, desc, ownerName, activeEmail);
             clubs.unshift(newClub);
             writeClubs(clubs);
+            if (window.Cloud && typeof window.Cloud.addClub === 'function') await window.Cloud.addClub(name, desc);
             document.getElementById('fullClubName').value = '';
             document.getElementById('fullClubDesc').value = '';
             loadManagedClubSettingsUI(newClub.id);
