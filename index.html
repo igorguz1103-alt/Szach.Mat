@@ -2391,20 +2391,24 @@
     body: r.body || "",
     createdAt: r.created_at,
   }));
+async function renderPostsFullUI() {
+    const posts = window.Cloud ? await window.Cloud.getPosts() : readComm(COMM_KEYS.posts, []);
+    document.getElementById('fullPostsFeed').innerHTML = posts.length ? posts.map(p => `<div class="bg-cc-bg rounded-xl p-3.5 border border-white/10"><div class="flex justify-between text-xs"><span class="font-extrabold text-cc-green">${escapeHtml(p.author)}</span><span class="text-cc-textMuted">${escapeHtml(p.time || 'teraz')}</span></div><p class="text-sm text-gray-200 mt-1">${escapeHtml(p.text)}</p></div>`).join('') : '<p class="text-xs text-cc-textMuted">Brak postów.</p>';
 }
-
-async function writeForumPostCloud(post) {
-  if (typeof window.dodajPostDoChmury === "function") {
-    const ok = await window.dodajPostDoChmury(
-      post.author || "Anonim",
-      post.title || "",
-      post.body || ""
-    );
-    if (ok) return true;
-  }
-  const current = readComm(COMM_KEYS.forum, []);
-  current.unshift(post);
-  writeComm(COMM_KEYS.forum, current);
+window.publishPostFull = async () => {
+    const inp = document.getElementById('fullPostInput');
+    const text = (inp?.value || '').trim();
+    if (!text) return;
+    const author = userProfile.displayName || OWNER_NICK;
+    const ok = window.Cloud ? await window.Cloud.addPost(author, text) : false;
+    if (!ok) {
+        const posts = readComm(COMM_KEYS.posts, []);
+        posts.unshift({ author, text, time: 'teraz' });
+        writeComm(COMM_KEYS.posts, posts);
+    }
+    inp.value = '';
+    await renderPostsFullUI();
+};
   return false;
 }
         window.Cloud = {
