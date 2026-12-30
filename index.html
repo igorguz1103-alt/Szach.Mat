@@ -2565,15 +2565,22 @@ async function writeForumPostCloud(post) {
         window.rejectFriendReq = (idx) => {
             const inc = readComm(COMM_KEYS.incoming, []); inc.splice(idx, 1); writeComm(COMM_KEYS.incoming, inc); renderFriendsUI();
         };
-        function renderPostsUI() {
-            const posts = readComm(COMM_KEYS.posts, []);
-            document.getElementById('communityPostsFeed').innerHTML = posts.map(p => `<div class="bg-[#312E2B] rounded-xl p-3 border border-white/5 space-y-1"><div class="flex items-center justify-between text-[11px]"><span class="font-extrabold text-[#81B64C]">${escapeHtml(p.author)}</span><span class="text-[#989795]">${escapeHtml(p.time || 'teraz')}</span></div><p class="text-xs text-gray-200">${escapeHtml(p.text)}</p></div>`).join('');
-        }
-        window.publishCommunityPost = () => {
-            const inp = document.getElementById('communityPostInput'), text = inp.value.trim(); if (!text) return;
-            const posts = readComm(COMM_KEYS.posts, []); posts.unshift({ author: userProfile.displayName || 'Gracz', text, time: 'teraz' });
-            writeComm(COMM_KEYS.posts, posts); inp.value = ''; renderPostsUI(); showToast('Opublikowano post!');
-        };
+      async function renderPostsUI() {
+    const posts = window.Cloud ? await window.Cloud.getPosts() : readComm(COMM_KEYS.posts, []);
+    document.getElementById('communityPostsFeed').innerHTML = posts.map(p => `<div class="bg-[#312E2B] rounded-xl p-3 border border-white/5 space-y-1"><div class="flex items-center justify-between text-[11px]"><span class="font-extrabold text-[#81B64C]">${escapeHtml(p.author)}</span><span class="text-[#989795]">${escapeHtml(p.time || 'teraz')}</span></div><p class="text-xs text-gray-200">${escapeHtml(p.text)}</p></div>`).join('');
+}
+window.publishCommunityPost = async () => {
+    const inp = document.getElementById('communityPostInput'), text = inp.value.trim(); if (!text) return;
+    const author = userProfile.displayName || 'Gracz';
+    const ok = window.Cloud ? await window.Cloud.addPost(author, text) : false;
+    if (!ok) {
+        const posts = readComm(COMM_KEYS.posts, []); posts.unshift({ author, text, time: 'teraz' });
+        writeComm(COMM_KEYS.posts, posts);
+    }
+    inp.value = '';
+    await renderPostsUI();
+    showToast('Opublikowano post!');
+};
         function renderForumUI() {
             const threads = readComm(COMM_KEYS.forum, []);
             document.getElementById('forumThreadsList').innerHTML = threads.map(t => `<div class="bg-[#312E2B] rounded-xl p-3 border border-white/5 space-y-1"><p class="text-xs font-extrabold text-white">${escapeHtml(t.title)}</p><p class="text-[11px] text-gray-300">${escapeHtml(t.body)}</p><p class="text-[10px] text-[#989795]">Autor: ${escapeHtml(t.author)}</p></div>`).join('');
