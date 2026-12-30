@@ -3186,8 +3186,20 @@ window.publishCommunityPost = async () => {
             localStorage.setItem(BANNED_KEY, JSON.stringify(list)); renderBannedList(); showToast(`Zablokowano: ${val}`);
         };
         window.adminUnbanPlayer = (idx) => { if (!isCurrentUserAdmin()) return; const list = normalizeBannedList(); list.splice(idx, 1); localStorage.setItem(BANNED_KEY, JSON.stringify(list)); renderBannedList(); };
-        window.adminClearPosts = () => { if (!isCurrentUserAdmin()) return; localStorage.setItem(COMM_KEYS.posts, '[]'); renderPostsUI(); };
-        window.adminClearForum = () => { if (!isCurrentUserAdmin()) return; localStorage.setItem(COMM_KEYS.forum, '[]'); renderForumUI(); };
+      window.adminClearPosts = async () => {
+    if (!isCurrentUserAdmin()) return;
+    if (window.Cloud) await window.Cloud.clearPosts();
+    localStorage.setItem(COMM_KEYS.posts, '[]');
+    await renderPostsUI();
+    if (document.getElementById('fullPostsFeed')) await renderPostsFullUI();
+};
+window.adminClearForum = async () => {
+    if (!isCurrentUserAdmin()) return;
+    if (window.Cloud) await window.Cloud.clearForum();
+    localStorage.setItem(COMM_KEYS.forum, '[]');
+    await renderForumUI();
+    if (document.getElementById('fullForumFeed')) await renderForumFullUI();
+};
         window.renderAdminPlayersDirectory = () => {
             const box = document.getElementById('adminPlayersDirectory'); if (!box || !isCurrentUserAdmin()) return;
             const q = (document.getElementById('adminPlayerSearchInput')?.value || '').trim().toLowerCase();
