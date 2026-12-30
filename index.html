@@ -3173,7 +3173,7 @@ window.publishCommunityPost = async () => {
         }
         window.saveAdminBanner = () => { if (!isCurrentUserAdmin()) return; localStorage.setItem(BANNER_KEY, document.getElementById('adminBannerInput').value.trim()); refreshAdminVisibility(); showToast('Zapisano ogłoszenie!'); };
         window.clearAdminBanner = () => { if (!isCurrentUserAdmin()) return; localStorage.removeItem(BANNER_KEY); document.getElementById('adminBannerInput').value = ''; refreshAdminVisibility(); };
-        window.adminBanPlayer = () => {
+       window.adminBanPlayer = async () => {
             if (!isCurrentUserAdmin()) return;
             const val = document.getElementById('adminBanInput').value.trim().toLowerCase();
             if (!val || val === OWNER_EMAIL) return;
@@ -3184,7 +3184,7 @@ window.publishCommunityPost = async () => {
             const list = normalizeBannedList().filter(b => b.target !== val);
             list.push({ target: val, reason, expiresAt: ms ? Date.now() + ms : null, durationLabel: dur });
             localStorage.setItem(BANNED_KEY, JSON.stringify(list)); renderBannedList(); showToast(`Zablokowano: ${val}`);
-        };
+        if (window.Cloud && typeof window.Cloud.banPlayer === 'function') await window.Cloud.banPlayer(val, reason, dur);};
         window.adminUnbanPlayer = (idx) => { if (!isCurrentUserAdmin()) return; const list = normalizeBannedList(); list.splice(idx, 1); localStorage.setItem(BANNED_KEY, JSON.stringify(list)); renderBannedList(); };
       window.adminClearPosts = async () => {
     if (!isCurrentUserAdmin()) return;
